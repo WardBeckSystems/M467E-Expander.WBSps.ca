@@ -1,80 +1,80 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! M467E, the Expander: softens room noise between words without a gate's open and shut. Below THRESHOLD every dB the
-//! input falls becomes RATIO dB at the output (1:2: 10 dB under gives 20 dB under), down to RANGE.
+//! M467E, the Expander: softens room noise between words without a gate's open and shut. Below THRESHOLD every decibel the
+//! input falls becomes RATIO decibels at the output (1:2: 10 decibels under gives 20 decibels under), down to RANGE.
 //!
-//! The M467 Noise Gate family, E for expander (DSP Modules Audit 2026-12-13, 2026|59, item 3.1, XTM.WBSps.ca#138;
-//! user, 2026-12-13: "use WBS catalogue model numbers", "each deserves its own repo"). This repo's DSP, wrapped as an
+//! The M467 Noise Gate family, E for expander (DSP (Digital Signal Processing) Modules Audit 2026-12-13, 2026|59, item 3.1, XTM.WBSps.ca#138;
+//! user, 2026-12-13: "use WBS catalogue model numbers", "each deserves its own repository"). This repository's DSP, wrapped as an
 //! insert by Ward-Beck-Plugin-Core (`inserts/src/repo_modules.rs`) and run by the Audio Tap's racks; the face stands in
-//! the XTM's LEVEL rack (PROCESSING ▸ LEVEL), beside the limiters and levelers.
+//! the XTM (Ward-Beck XTM console)'s LEVEL rack (PROCESSING ▸ LEVEL), beside the limiters and levelers.
 //!
 //! The signal, per sample:
 //!
 //! 1. The detector: the peak of the channels (LINK in: the loudest channel; out: each its own), held at once and
-//!    falling with RELEASE (10 … 2000 ms, one pole), as the M467 gate's envelope. Why instant: an attack on the
-//!    detector reads a sine's crest short, and under the knee every dB short is RATIO − 1 dB too much taken.
-//! 2. The curve, in dB: over THRESHOLD (−80 … 0 dBFS) unity; under it, gain = (RATIO − 1) × (env − THRESHOLD), so the
-//!    output falls RATIO dB for each dB the input falls; never below −RANGE (0 … 80 dB). The M467's S-curve is a gate;
+//!    falling with RELEASE (10 … 2000 milliseconds, one pole), as the M467 gate's envelope. Why instant: an attack on the
+//!    detector reads a sine's crest short, and under the knee every decibel short is RATIO − 1 decibel too much taken.
+//! 2. The curve, in decibels: over THRESHOLD (−80 … 0 decibels relative to full scale) unity; under it, gain = (RATIO − 1) × (envelope − THRESHOLD), so the
+//!    output falls RATIO decibels for each decibel the input falls; never below −RANGE (0 … 80 decibels). The M467's S-curve is a gate;
 //!    this is a straight line of slope RATIO under the knee.
-//! 3. The gain opens with ATTACK (0.1 … 50 ms, one pole on the gain in dB) and closes as the envelope falls; the same
+//! 3. The gain opens with ATTACK (0.1 … 50 milliseconds, one pole on the gain in decibels) and closes as the envelope falls; the same
 //!    on the linked channels.
 //!
 //! IN out: straight through.
 
 use serde_json::{json, Map, Value};
 
-/// THRESHOLD, dBFS: lowest and highest. Why: `set` checks each control against its range, and the face draws them.
-pub const THLD_DB: (f32, f32) = (-80.0, 0.0);
-/// RATIO: dB out for each dB in under THRESHOLD (1:1.5 … 1:4).
+/// THRESHOLD, decibels relative to full scale: lowest and highest. Why: `set` checks each control against its range, and the face draws them.
+pub const THRESHOLD_DECIBELS: (f32, f32) = (-80.0, 0.0);
+/// RATIO: decibels out for each decibel in under THRESHOLD (1:1.5 … 1:4).
 pub const RATIO: (f32, f32) = (1.5, 4.0);
-/// RANGE, dB: the most it takes.
-pub const RANGE_DB: (f32, f32) = (0.0, 80.0);
-/// ATTACK, ms: how fast it opens.
-pub const ATTACK_MS: (f32, f32) = (0.1, 50.0);
-/// RELEASE, ms: how fast it closes.
-pub const RELEASE_MS: (f32, f32) = (10.0, 2000.0);
-/// How fast the gain-reduction meter falls back, dB/s. Why: a face that reads every 100 ms must still see a dip.
-const FALL_DB_S: f32 = 40.0;
+/// RANGE, decibels: the most it takes.
+pub const RANGE_DECIBELS: (f32, f32) = (0.0, 80.0);
+/// ATTACK, milliseconds: how fast it opens.
+pub const ATTACK_MILLISECONDS: (f32, f32) = (0.1, 50.0);
+/// RELEASE, milliseconds: how fast it closes.
+pub const RELEASE_MILLISECONDS: (f32, f32) = (10.0, 2000.0);
+/// How fast the gain-reduction meter falls back, decibels a second. Why: a face that reads every 100 milliseconds must still see a dip.
+const METER_FALL_DECIBELS_PER_SECOND: f32 = 40.0;
 
 /// Why: a flag setting, checked (the insert grammar of Ward-Beck-Plugin-Core).
-fn flag(k: &str, v: &Value) -> Result<bool, String> {
-    v.as_bool().ok_or_else(|| format!("{k} must be true or false"))
+fn flag(key: &str, value: &Value) -> Result<bool, String> {
+    value.as_bool().ok_or_else(|| format!("{key} must be true or false"))
 }
 
 /// Why: a number setting, checked against the panel's range.
-fn num(k: &str, v: &Value, (lo, hi): (f32, f32)) -> Result<f32, String> {
-    let x = v.as_f64().ok_or_else(|| format!("{k} must be a number"))? as f32;
-    if !(lo..=hi).contains(&x) {
-        return Err(format!("{k} must be {lo} … {hi}"));
+fn number(key: &str, value: &Value, (lowest, highest): (f32, f32)) -> Result<f32, String> {
+    let number = value.as_f64().ok_or_else(|| format!("{key} must be a number"))? as f32;
+    if !(lowest..=highest).contains(&number) {
+        return Err(format!("{key} must be {lowest} … {highest}"));
     }
-    Ok(x)
+    Ok(number)
 }
 
-/// dB of a linear value (−200 for silence). Why: the curve works in dB.
-fn db(x: f32) -> f32 {
-    if x > 1e-10 { 20.0 * x.log10() } else { -200.0 }
+/// decibels of a linear value (−200 for silence). Why: the curve works in decibels.
+fn decibels(linear: f32) -> f32 {
+    if linear > 1e-10 { 20.0 * linear.log10() } else { -200.0 }
 }
 
-/// The one-pole coefficient for a time constant `ms` at `rate`. Why: ATTACK and RELEASE.
-fn pole(ms: f32, rate: u32) -> f32 {
-    (-1.0 / (ms.max(0.01) * 1e-3 * rate as f32)).exp()
+/// The one-pole coefficient for a time constant `milliseconds` at `rate`. Why: ATTACK and RELEASE.
+fn pole(milliseconds: f32, rate: u32) -> f32 {
+    (-1.0 / (milliseconds.max(0.01) * 1e-3 * rate as f32)).exp()
 }
 
 /// The M467E: its controls, the envelopes and the meters.
 pub struct M467E {
     insert: bool,
-    thld_db: f32,
+    threshold_decibels: f32,
     ratio: f32,
-    range_db: f32,
-    attack_ms: f32,
-    release_ms: f32,
+    range_decibels: f32,
+    attack_milliseconds: f32,
+    release_milliseconds: f32,
     link: bool,
-    /// one envelope and one gain (dB) per channel (LINK: the first only)
-    env: Vec<f32>,
-    g: Vec<f32>,
-    /// the gain reduction now (dB, ≥ 0), and the meter that holds it
-    gr_db: f32,
-    gr_meter: f32,
-    env_db: f32,
+    /// one envelope and one gain (decibels) per channel (LINK: the first only)
+    envelope: Vec<f32>,
+    gain_decibels: Vec<f32>,
+    /// the gain reduction now (decibels, ≥ 0), and the meter that holds it
+    gain_reduction_decibels: f32,
+    gain_reduction_meter: f32,
+    envelope_decibels: f32,
 }
 
 impl Default for M467E {
@@ -84,93 +84,93 @@ impl Default for M467E {
 }
 
 impl M467E {
-    /// In, THRESHOLD −45 dBFS, RATIO 1:2, RANGE 30 dB, ATTACK 1 ms, RELEASE 150 ms, LINK in. Why: a gentle start that
-    /// takes room tone down 30 dB at most and leaves speech alone.
+    /// In, THRESHOLD −45 decibels relative to full scale, RATIO 1:2, RANGE 30 decibels, ATTACK 1 millisecond, RELEASE 150 milliseconds, LINK in. Why: a gentle start that
+    /// takes room tone down 30 decibels at most and leaves speech alone.
     pub fn new() -> M467E {
-        M467E { insert: true, thld_db: -45.0, ratio: 2.0, range_db: 30.0, attack_ms: 1.0, release_ms: 150.0, link: true, env: Vec::new(), g: Vec::new(), gr_db: 0.0, gr_meter: 0.0, env_db: -200.0 }
+        M467E { insert: true, threshold_decibels: -45.0, ratio: 2.0, range_decibels: 30.0, attack_milliseconds: 1.0, release_milliseconds: 150.0, link: true, envelope: Vec::new(), gain_decibels: Vec::new(), gain_reduction_decibels: 0.0, gain_reduction_meter: 0.0, envelope_decibels: -200.0 }
     }
 
-    /// The gain in dB (≤ 0) for an envelope of `e_db`. Why: the curve, exposed for the tests and the face's drawing.
-    pub fn curve_db(&self, e_db: f32) -> f32 {
-        if e_db >= self.thld_db {
+    /// The gain in decibels (≤ 0) for an envelope of `envelope_decibels`. Why: the curve, exposed for the tests and the face's drawing.
+    pub fn curve_decibels(&self, envelope_decibels: f32) -> f32 {
+        if envelope_decibels >= self.threshold_decibels {
             0.0
         } else {
-            ((self.ratio - 1.0) * (e_db - self.thld_db)).max(-self.range_db)
+            ((self.ratio - 1.0) * (envelope_decibels - self.threshold_decibels)).max(-self.range_decibels)
         }
     }
 
-    /// Expands `chans` (planar, in place). Why: the insert's process; it does not allocate once the channels are known.
-    pub fn process(&mut self, sample_rate: u32, chans: &mut [&mut [f32]]) {
-        if sample_rate == 0 || chans.is_empty() {
+    /// Expands `channels` (planar, in place). Why: the insert's process; it does not allocate once the channels are known.
+    pub fn process(&mut self, sample_rate: u32, channels: &mut [&mut [f32]]) {
+        if sample_rate == 0 || channels.is_empty() {
             return;
         }
-        let n = chans[0].len();
+        let frame_count = channels[0].len();
         if !self.insert {
-            self.gr_db = 0.0;
-            self.gr_meter = (self.gr_meter - FALL_DB_S * n as f32 / sample_rate as f32).max(0.0);
+            self.gain_reduction_decibels = 0.0;
+            self.gain_reduction_meter = (self.gain_reduction_meter - METER_FALL_DECIBELS_PER_SECOND * frame_count as f32 / sample_rate as f32).max(0.0);
             return;
         }
-        if self.env.len() != chans.len() {
-            self.env = vec![0.0; chans.len()];
-            self.g = vec![0.0; chans.len()];
+        if self.envelope.len() != channels.len() {
+            self.envelope = vec![0.0; channels.len()];
+            self.gain_decibels = vec![0.0; channels.len()];
         }
-        let (ka, kr) = (pole(self.attack_ms, sample_rate), pole(self.release_ms, sample_rate));
+        let (attack_pole, release_pole) = (pole(self.attack_milliseconds, sample_rate), pole(self.release_milliseconds, sample_rate));
         let mut deepest = 0.0f32;
         let mut loudest = 0.0f32;
-        for i in 0..n {
-            let groups = if self.link { 1 } else { chans.len() };
-            for ch in 0..groups {
-                let p = if self.link { chans.iter().map(|c| c[i].abs()).fold(0.0f32, f32::max) } else { chans[ch][i].abs() };
-                let e = p.max(kr * self.env[ch] + (1.0 - kr) * p);
-                self.env[ch] = e;
-                let want = self.curve_db(db(e));
-                let g0 = self.g[ch];
-                let g_db = if want > g0 { ka * g0 + (1.0 - ka) * want } else { want };
-                self.g[ch] = g_db;
-                let g = 10f32.powf(g_db / 20.0);
+        for frame in 0..frame_count {
+            let groups = if self.link { 1 } else { channels.len() };
+            for group in 0..groups {
+                let peak = if self.link { channels.iter().map(|channel| channel[frame].abs()).fold(0.0f32, f32::max) } else { channels[group][frame].abs() };
+                let envelope = peak.max(release_pole * self.envelope[group] + (1.0 - release_pole) * peak);
+                self.envelope[group] = envelope;
+                let want = self.curve_decibels(decibels(envelope));
+                let previous_gain = self.gain_decibels[group];
+                let gain_decibels = if want > previous_gain { attack_pole * previous_gain + (1.0 - attack_pole) * want } else { want };
+                self.gain_decibels[group] = gain_decibels;
+                let gain = 10f32.powf(gain_decibels / 20.0);
                 if self.link {
-                    for c in chans.iter_mut() {
-                        c[i] *= g;
+                    for channel in channels.iter_mut() {
+                        channel[frame] *= gain;
                     }
                 } else {
-                    chans[ch][i] *= g;
+                    channels[group][frame] *= gain;
                 }
-                deepest = deepest.max(-g_db);
-                loudest = loudest.max(e);
+                deepest = deepest.max(-gain_decibels);
+                loudest = loudest.max(envelope);
             }
         }
-        self.gr_db = deepest;
-        self.env_db = db(loudest);
-        self.gr_meter = deepest.max(self.gr_meter - FALL_DB_S * n as f32 / sample_rate as f32);
+        self.gain_reduction_decibels = deepest;
+        self.envelope_decibels = decibels(loudest);
+        self.gain_reduction_meter = deepest.max(self.gain_reduction_meter - METER_FALL_DECIBELS_PER_SECOND * frame_count as f32 / sample_rate as f32);
     }
 
     /// The settings, as the insert grammar has them.
     pub fn settings(&self) -> Value {
-        json!({"insert": self.insert, "thld_db": self.thld_db, "ratio": self.ratio, "range_db": self.range_db, "attack_ms": self.attack_ms, "release_ms": self.release_ms, "link": self.link})
+        json!({"insert": self.insert, "thld_db": self.threshold_decibels, "ratio": self.ratio, "range_db": self.range_decibels, "attack_ms": self.attack_milliseconds, "release_ms": self.release_milliseconds, "link": self.link})
     }
 
     /// Changes any of the settings, each checked; nothing changes if one is wrong.
-    pub fn set(&mut self, c: &Map<String, Value>) -> Result<(), String> {
-        let (mut ins, mut t, mut r, mut rg, mut a, mut rl, mut l) = (self.insert, self.thld_db, self.ratio, self.range_db, self.attack_ms, self.release_ms, self.link);
-        for (k, v) in c {
-            match k.as_str() {
-                "insert" => ins = flag(k, v)?,
-                "thld_db" => t = num(k, v, THLD_DB)?,
-                "ratio" => r = num(k, v, RATIO)?,
-                "range_db" => rg = num(k, v, RANGE_DB)?,
-                "attack_ms" => a = num(k, v, ATTACK_MS)?,
-                "release_ms" => rl = num(k, v, RELEASE_MS)?,
-                "link" => l = flag(k, v)?,
-                _ => return Err(format!("M467E has no setting '{k}'")),
+    pub fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String> {
+        let (mut insert, mut threshold, mut ratio, mut range, mut attack, mut release, mut link) = (self.insert, self.threshold_decibels, self.ratio, self.range_decibels, self.attack_milliseconds, self.release_milliseconds, self.link);
+        for (key, value) in changes {
+            match key.as_str() {
+                "insert" => insert = flag(key, value)?,
+                "thld_db" => threshold = number(key, value, THRESHOLD_DECIBELS)?,
+                "ratio" => ratio = number(key, value, RATIO)?,
+                "range_db" => range = number(key, value, RANGE_DECIBELS)?,
+                "attack_ms" => attack = number(key, value, ATTACK_MILLISECONDS)?,
+                "release_ms" => release = number(key, value, RELEASE_MILLISECONDS)?,
+                "link" => link = flag(key, value)?,
+                _ => return Err(format!("M467E has no setting '{key}'")),
             }
         }
-        (self.insert, self.thld_db, self.ratio, self.range_db, self.attack_ms, self.release_ms, self.link) = (ins, t, r, rg, a, rl, l);
+        (self.insert, self.threshold_decibels, self.ratio, self.range_decibels, self.attack_milliseconds, self.release_milliseconds, self.link) = (insert, threshold, ratio, range, attack, release, link);
         Ok(())
     }
 
-    /// The meters: `gr_db` (held, falling 40 dB/s), `env_db` (the detector), `open` (less than 1 dB taken: the lamp).
+    /// The meters: `"gr_db"` (held, falling 40 decibels a second), `"env_db"` (the detector), `open` (less than 1 decibel taken: the lamp).
     pub fn meters(&self) -> Value {
-        json!({"gr_db": self.gr_meter, "env_db": self.env_db.max(-120.0), "open": self.gr_db < 1.0, "lamp": self.insert})
+        json!({"gr_db": self.gain_reduction_meter, "env_db": self.envelope_decibels.max(-120.0), "open": self.gain_reduction_decibels < 1.0, "lamp": self.insert})
     }
 }
 
@@ -178,88 +178,88 @@ impl M467E {
 mod tests {
     use super::*;
 
-    /// A sine of `amp` peak at 1 kHz, `secs` long, through `m` in 256-sample blocks; gives the output.
-    fn run(m: &mut M467E, amp: f32, secs: f32, chans: usize) -> Vec<Vec<f32>> {
-        let n = (48000.0 * secs) as usize;
-        let mut out: Vec<Vec<f32>> = (0..chans).map(|_| (0..n).map(|i| amp * (std::f32::consts::TAU * 1000.0 * i as f32 / 48000.0).sin()).collect()).collect();
+    /// A sine of `amplitude` peak at 1 kilohertz, `seconds` long, through `expander` in 256-sample blocks; gives the output.
+    fn run(expander: &mut M467E, amplitude: f32, seconds: f32, channel_count: usize) -> Vec<Vec<f32>> {
+        let sample_count = (48000.0 * seconds) as usize;
+        let mut out: Vec<Vec<f32>> = (0..channel_count).map(|_| (0..sample_count).map(|sample_index| amplitude * (std::f32::consts::TAU * 1000.0 * sample_index as f32 / 48000.0).sin()).collect()).collect();
         let mut at = 0;
-        while at < n {
-            let e = (at + 256).min(n);
-            let mut sl: Vec<&mut [f32]> = out.iter_mut().map(|c| &mut c[at..e]).collect();
-            m.process(48000, &mut sl);
-            at = e;
+        while at < sample_count {
+            let end = (at + 256).min(sample_count);
+            let mut blocks: Vec<&mut [f32]> = out.iter_mut().map(|channel| &mut channel[at..end]).collect();
+            expander.process(48000, &mut blocks);
+            at = end;
         }
         out
     }
 
-    fn peak_db(x: &[f32]) -> f32 {
-        db(x.iter().fold(0.0f32, |m, v| m.max(v.abs())))
+    fn peak_decibels(samples: &[f32]) -> f32 {
+        decibels(samples.iter().fold(0.0f32, |peak, sample| peak.max(sample.abs())))
     }
 
     #[test]
-    fn ten_db_under_at_one_to_two_gives_twenty_under() {
-        // The done-when of XTM.WBSps.ca#138: THRESHOLD −40 dBFS, RATIO 1:2. A tone 10 dB under (−50 dBFS peak) leaves
-        // at −60: 20 dB under the threshold (to 0.1 dB).
-        // At 1:1.5, −55; at 1:4, 10 dB under gives 40 dB under (RANGE 80).
-        for (ratio, want) in [(2.0, -60.0), (1.5, -55.0), (4.0, -80.0)] {
-            let mut m = M467E::new();
-            m.set(json!({"thld_db": -40.0, "ratio": ratio, "range_db": 80.0}).as_object().unwrap()).unwrap();
-            // three seconds: the GR meter falls back (40 dB/s) from the start, when the envelope rose from silence
-            let out = run(&mut m, 10f32.powf(-50.0 / 20.0), 3.0, 2);
-            let got = peak_db(&out[0][96000..]);
-            assert!((got - want).abs() < 0.1, "1:{ratio}: {got:.2} dBFS, want {want}");
-            let gr = m.meters()["gr_db"].as_f64().unwrap() as f32;
-            assert!((gr - (-50.0 - want)).abs() < 0.3, "GR {gr}");
+    fn ten_decibels_under_at_one_to_two_gives_twenty_under() {
+        // The done-when of XTM.WBSps.ca#138: THRESHOLD −40 decibels relative to full scale, RATIO 1:2. A tone 10 decibels under (−50 decibels relative to full scale peak) leaves
+        // at −60: 20 decibels under the threshold (to 0.1 decibels).
+        // At 1:1.5, −55; at 1:4, 10 decibels under gives 40 decibels under (RANGE 80).
+        for (ratio, wanted) in [(2.0, -60.0), (1.5, -55.0), (4.0, -80.0)] {
+            let mut expander = M467E::new();
+            expander.set(json!({"thld_db": -40.0, "ratio": ratio, "range_db": 80.0}).as_object().unwrap()).unwrap();
+            // three seconds: the gain reduction meter falls back (40 decibels a second) from the start, when the envelope rose from silence
+            let out = run(&mut expander, 10f32.powf(-50.0 / 20.0), 3.0, 2);
+            let got = peak_decibels(&out[0][96000..]);
+            assert!((got - wanted).abs() < 0.1, "1:{ratio}: {got:.2} dBFS, want {wanted}");
+            let gain_reduction = expander.meters()["gr_db"].as_f64().unwrap() as f32;
+            assert!((gain_reduction - (-50.0 - wanted)).abs() < 0.3, "GR {gain_reduction}");
         }
     }
 
     #[test]
     fn over_the_threshold_is_untouched_and_range_holds() {
-        let mut m = M467E::new();
-        m.set(json!({"thld_db": -40.0, "ratio": 4.0, "range_db": 12.0}).as_object().unwrap()).unwrap();
-        let out = run(&mut m, 10f32.powf(-20.0 / 20.0), 0.5, 1);
-        assert!((peak_db(&out[0][12000..]) + 20.0).abs() < 0.01, "over THRESHOLD: unity");
-        assert_eq!(m.meters()["open"], json!(true));
-        let out = run(&mut m, 10f32.powf(-60.0 / 20.0), 1.0, 1);
-        assert!((peak_db(&out[0][24000..]) + 72.0).abs() < 0.2, "RANGE 12: at most 12 dB taken");
-        assert_eq!(m.meters()["open"], json!(false));
+        let mut expander = M467E::new();
+        expander.set(json!({"thld_db": -40.0, "ratio": 4.0, "range_db": 12.0}).as_object().unwrap()).unwrap();
+        let out = run(&mut expander, 10f32.powf(-20.0 / 20.0), 0.5, 1);
+        assert!((peak_decibels(&out[0][12000..]) + 20.0).abs() < 0.01, "over THRESHOLD: unity");
+        assert_eq!(expander.meters()["open"], json!(true));
+        let out = run(&mut expander, 10f32.powf(-60.0 / 20.0), 1.0, 1);
+        assert!((peak_decibels(&out[0][24000..]) + 72.0).abs() < 0.2, "RANGE 12: at most 12 dB taken");
+        assert_eq!(expander.meters()["open"], json!(false));
     }
 
     #[test]
     fn curve_is_a_straight_line_of_slope_ratio() {
-        let mut m = M467E::new();
-        m.set(json!({"thld_db": -30.0, "ratio": 3.0, "range_db": 80.0}).as_object().unwrap()).unwrap();
-        assert_eq!(m.curve_db(-20.0), 0.0);
-        assert_eq!(m.curve_db(-30.0), 0.0);
-        assert!((m.curve_db(-35.0) + 10.0).abs() < 1e-4);
-        assert!((m.curve_db(-50.0) + 40.0).abs() < 1e-4);
-        assert_eq!(m.curve_db(-100.0), -80.0);
+        let mut expander = M467E::new();
+        expander.set(json!({"thld_db": -30.0, "ratio": 3.0, "range_db": 80.0}).as_object().unwrap()).unwrap();
+        assert_eq!(expander.curve_decibels(-20.0), 0.0);
+        assert_eq!(expander.curve_decibels(-30.0), 0.0);
+        assert!((expander.curve_decibels(-35.0) + 10.0).abs() < 1e-4);
+        assert!((expander.curve_decibels(-50.0) + 40.0).abs() < 1e-4);
+        assert_eq!(expander.curve_decibels(-100.0), -80.0);
     }
 
     #[test]
     fn out_and_unlinked() {
-        let mut m = M467E::new();
-        m.set(json!({"insert": false}).as_object().unwrap()).unwrap();
-        let out = run(&mut m, 0.001, 0.2, 1);
-        assert!((peak_db(&out[0]) + 60.0).abs() < 0.01, "IN out: straight through");
+        let mut expander = M467E::new();
+        expander.set(json!({"insert": false}).as_object().unwrap()).unwrap();
+        let out = run(&mut expander, 0.001, 0.2, 1);
+        assert!((peak_decibels(&out[0]) + 60.0).abs() < 0.01, "IN out: straight through");
         // LINK out: a loud left does not hold a quiet right open.
-        let mut m = M467E::new();
-        m.set(json!({"link": false, "thld_db": -40.0, "ratio": 2.0}).as_object().unwrap()).unwrap();
-        let n = 48000;
-        let mut l: Vec<f32> = (0..n).map(|i| 0.5 * (std::f32::consts::TAU * 1000.0 * i as f32 / 48000.0).sin()).collect();
-        let mut r: Vec<f32> = l.iter().map(|x| x * 10f32.powf(-50.0 / 20.0) / 0.5).collect();
-        m.process(48000, &mut [&mut l, &mut r]);
-        assert!((peak_db(&l[24000..]) - db(0.5)).abs() < 0.01);
-        assert!((peak_db(&r[24000..]) + 60.0).abs() < 0.3, "the right expanded on its own");
+        let mut expander = M467E::new();
+        expander.set(json!({"link": false, "thld_db": -40.0, "ratio": 2.0}).as_object().unwrap()).unwrap();
+        let sample_count = 48000;
+        let mut left: Vec<f32> = (0..sample_count).map(|sample_index| 0.5 * (std::f32::consts::TAU * 1000.0 * sample_index as f32 / 48000.0).sin()).collect();
+        let mut right: Vec<f32> = left.iter().map(|sample| sample * 10f32.powf(-50.0 / 20.0) / 0.5).collect();
+        expander.process(48000, &mut [&mut left, &mut right]);
+        assert!((peak_decibels(&left[24000..]) - decibels(0.5)).abs() < 0.01);
+        assert!((peak_decibels(&right[24000..]) + 60.0).abs() < 0.3, "the right expanded on its own");
     }
 
     #[test]
     fn settings_are_checked() {
-        let mut m = M467E::new();
-        assert!(m.set(json!({"ratio": 8.0}).as_object().unwrap()).is_err());
-        assert!(m.set(json!({"thld_db": -30.0, "nope": 1}).as_object().unwrap()).is_err());
-        assert_eq!(m.settings()["thld_db"], json!(-45.0), "a bad set changes nothing");
-        m.set(json!({"attack_ms": 5.0, "release_ms": 500.0}).as_object().unwrap()).unwrap();
-        assert_eq!((m.settings()["attack_ms"].as_f64(), m.settings()["release_ms"].as_f64()), (Some(5.0), Some(500.0)));
+        let mut expander = M467E::new();
+        assert!(expander.set(json!({"ratio": 8.0}).as_object().unwrap()).is_err());
+        assert!(expander.set(json!({"thld_db": -30.0, "nope": 1}).as_object().unwrap()).is_err());
+        assert_eq!(expander.settings()["thld_db"], json!(-45.0), "a bad set changes nothing");
+        expander.set(json!({"attack_ms": 5.0, "release_ms": 500.0}).as_object().unwrap()).unwrap();
+        assert_eq!((expander.settings()["attack_ms"].as_f64(), expander.settings()["release_ms"].as_f64()), (Some(5.0), Some(500.0)));
     }
 }
