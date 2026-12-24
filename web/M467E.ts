@@ -70,7 +70,7 @@ const thresholdAndRatio = (thresholdDecibels: number, ratio: number) => `${Math.
  * Makes an M467E face with id `id`; `labels` keeps the yellow labels (the LEVEL rack's store). Why: the LEVEL rack
  * puts five in its third rack.
  */
-export function m467e(id: string, labels: TapeStore, rackBreak = false): InsertFace {
+export function makeExpanderFace(id: string, labels: TapeStore, rackBreak = false): InsertFace {
   return {
     id, label: 'EXPANDER', groups: [], panel: PANEL, rackBreak,
     // what it takes on the VU as the M466M reads its gain reduction: 0 VU = nothing, −20 = 20 decibels taken

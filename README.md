@@ -168,7 +168,7 @@ Insert id: `M467E`, in the list `MODULES` of [`wbs-inserts`](https://github.com/
 
 | Export | File | What it is |
 |---|---|---|
-| `m467e(id, labels, rackBreak)` | [web/M467E.ts](web/M467E.ts) | Makes an M467E face with id `id`; `labels` keeps the yellow labels (the LEVEL bucket's store). |
+| `makeExpanderFace(id, labels, rackBreak)` | [web/M467E.ts](web/M467E.ts) | Makes an M467E face with id `id`; `labels` keeps the yellow labels (the LEVEL bucket's store). |
 
 The bucket shell of the XTM (`src/modules/insert-rack.ts`) draws the panel and puts `data-ir-mod="<id>"` and `data-ir-key="<setting>"` on each control. The settings on this face: `thld_db`, `ratio`, `range_db`, `attack_ms`, `release_ms`, `link`, `insert`.
 
@@ -225,7 +225,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Expander.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/views/level-view.ts`):
 
   ```ts
-  import { m467e } from '../../Expander.WBSps.ca/web/M467E';
+  import { makeExpanderFace } from '../../Expander.WBSps.ca/web/M467E';
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
