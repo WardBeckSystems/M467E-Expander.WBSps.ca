@@ -149,18 +149,18 @@ Crate [`wbs-expander`](https://github.com/WardBeckSystems/M467E-Expander.WBSps.c
 
 | Public item | What it does |
 |---|---|
-| `const THLD_DB: (f32, f32) = (-80.0, 0.0)` | THRESHOLD, dBFS: lowest and highest. |
-| `const RATIO: (f32, f32) = (1.5, 4.0)` | RATIO: dB out for each dB in under THRESHOLD (1:1.5 … 1:4). |
-| `const RANGE_DB: (f32, f32) = (0.0, 80.0)` | RANGE, dB: the most it takes. |
-| `const ATTACK_MS: (f32, f32) = (0.1, 50.0)` | ATTACK, ms: how fast it opens. |
-| `const RELEASE_MS: (f32, f32) = (10.0, 2000.0)` | RELEASE, ms: how fast it closes. |
+| `const THRESHOLD_DECIBELS: (f32, f32) = (-80.0, 0.0)` | THRESHOLD, decibels relative to full scale: lowest and highest. |
+| `const RATIO: (f32, f32) = (1.5, 4.0)` | RATIO: decibels out for each decibel in under THRESHOLD (1:1.5 … 1:4). |
+| `const RANGE_DECIBELS: (f32, f32) = (0.0, 80.0)` | RANGE, decibels: the most it takes. |
+| `const ATTACK_MILLISECONDS: (f32, f32) = (0.1, 50.0)` | ATTACK, milliseconds: how fast it opens. |
+| `const RELEASE_MILLISECONDS: (f32, f32) = (10.0, 2000.0)` | RELEASE, milliseconds: how fast it closes. |
 | `struct M467E` | The M467E: its controls, the envelopes and the meters. |
-| `fn new() -> M467E` (`M467E`) | In, THRESHOLD −45 dBFS, RATIO 1:2, RANGE 30 dB, ATTACK 1 ms, RELEASE 150 ms, LINK in. |
-| `fn curve_db(&self, e_db: f32) -> f32` (`M467E`) | The gain in dB (≤ 0) for an envelope of `e_db`. |
-| `fn process(&mut self, sample_rate: u32, chans: &mut [&mut [f32]])` (`M467E`) | Expands `chans` (planar, in place). |
+| `fn new() -> M467E` (`M467E`) | In, THRESHOLD −45 decibels relative to full scale, RATIO 1:2, RANGE 30 decibels, ATTACK 1 millisecond, RELEASE 150 milliseconds, LINK in. |
+| `fn curve_decibels(&self, envelope_decibels: f32) -> f32` (`M467E`) | The gain in decibels (≤ 0) for an envelope of `envelope_decibels`. |
+| `fn process(&mut self, sample_rate: u32, channels: &mut [&mut [f32]])` (`M467E`) | Expands `channels` (planar, in place). |
 | `fn settings(&self) -> Value` (`M467E`) | The settings, as the insert grammar has them. |
-| `fn set(&mut self, c: &Map<String, Value>) -> Result<(), String>` (`M467E`) | Changes any of the settings, each checked; nothing changes if one is wrong. |
-| `fn meters(&self) -> Value` (`M467E`) | The meters: `gr_db` (held, falling 40 dB/s), `env_db` (the detector), `open` (less than 1 dB taken: the lamp). |
+| `fn set(&mut self, changes: &Map<String, Value>) -> Result<(), String>` (`M467E`) | Changes any of the settings, each checked; nothing changes if one is wrong. |
+| `fn meters(&self) -> Value` (`M467E`) | The meters: `"gr_db"` (held, falling 40 decibels a second), `"env_db"` (the detector), `open` (less than 1 decibel taken: the lamp). |
 
 Insert id: `M467E`, in the list `MODULES` of [`wbs-inserts`](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core/tree/main/inserts). Each one has the same hooks there (`Dsp`): `process`, `settings`, `set`, `meters`. Its meters: `gr_db`, `env_db`, `open`, `lamp`.
 
@@ -188,19 +188,19 @@ wbs-expander = { git = "https://github.com/WardBeckSystems/M467E-Expander.WBSps.
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-// A tone 10 dB under THRESHOLD leaves 20 dB under it.
+// A tone 10 decibels under THRESHOLD leaves 20 decibels under it.
 use wbs_expander::M467E;
 use serde_json::json;
 
 fn main() {
-    let mut m = M467E::new();
-    m.set(json!({"thld_db": -40.0, "ratio": 2.0}).as_object().unwrap()).expect("a setting in its range");
-    let mut left: Vec<f32> = (0..48000).map(|i| 0.00316228 * (i as f32 * 0.1309).sin()).collect();
+    let mut expander = M467E::new();
+    expander.set(json!({"thld_db": -40.0, "ratio": 2.0}).as_object().unwrap()).expect("a setting in its range");
+    let mut left: Vec<f32> = (0..48000).map(|sample_index| 0.00316228 * (sample_index as f32 * 0.1309).sin()).collect();
     let mut right = left.clone();
-    for (l, r) in left.chunks_mut(256).zip(right.chunks_mut(256)) {
-        m.process(48000, &mut [l, r]); // planar blocks, changed in place
+    for (left_block, right_block) in left.chunks_mut(256).zip(right.chunks_mut(256)) {
+        expander.process(48000, &mut [left_block, right_block]); // planar blocks, changed in place
     }
-    println!("{}", m.meters());
+    println!("{}", expander.meters());
 }
 ```
 
@@ -239,6 +239,43 @@ The tests and the procedure by hand: [TEST.md](TEST.md). From the XTM's folder:
 node tools/module-test.mjs Expander.WBSps.ca
 ```
 <!-- /made:test -->
+
+## Install
+
+The plugin is part of the Ward-Beck Audio Tap. To install the Tap, obey its
+[Quick Start](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#-quick-start).
+
+The Tap gets this DSP (Digital Signal Processing) crate through `wbs-inserts`, from the git address of this repository.
+To use a change in the Tap:
+
+1. Push this repository.
+2. In the Tap, run `cargo update -p wbs-expander`.
+3. Build and install the Tap (`linux/install.sh` on Linux).
+
+In the WBSps.ca workspace, `.cargo/config.toml` uses the local clone instead of the git address.
+
+The face is part of the XTM. At [xtm.wbsps.ca](https://xtm.wbsps.ca) you install nothing.
+To make a local build, run these commands in a clone of the XTM with its submodules:
+
+```sh
+npm install
+npm run build
+npm run preview
+```
+
+To publish a change:
+
+1. Commit the change in this repository.
+2. Move the submodule pointer in the XTM.
+3. The owner of the site runs `deploy.sh` in the XTM.
+
+## MIDI 2.0
+
+MIDI (Musical Instrument Digital Interface) 2.0 profile: [midi/README.md](midi/README.md) and
+[midi/profile.json](midi/profile.json). The profile is a **draft**. It is not registered with the MIDI Association.
+The module is part of the Tap plugin `racks`. Thus the profile lists the parameters of all inserts. The parameters of
+this module are `racks/m467e/…`. The profile puts `racks` in bucket CONTROL (`7D 00 00 13 01`).
+`tools/midi2_profiles.py` in the WBSps.ca workspace writes the two files. Do not edit them by hand.
 
 ## On a job
 
