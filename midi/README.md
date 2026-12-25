@@ -31,3 +31,5 @@ Profile `7D 00 00 13 01`. Resources: ResourceList, DeviceInfo, State.
 | `racks/m467e/ratio` | number |
 | `racks/m467e/release_ms` | number |
 | `racks/m467e/thld_db` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.
