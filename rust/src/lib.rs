@@ -5,7 +5,7 @@
 //! The M467 Noise Gate family, E for expander (DSP (Digital Signal Processing) Modules Audit 2026-12-13, 2026|59, item 3.1, XTM.WBSps.ca#138;
 //! user, 2026-12-13: "use WBS catalogue model numbers", "each deserves its own repository"). This repository's DSP, wrapped as an
 //! insert by Ward-Beck-Plugin-Core (`inserts/src/repo_modules.rs`) and run by the Audio Tap's racks; the face stands in
-//! the XTM (Ward-Beck XTM console)'s LEVEL rack (PROCESSING ▸ LEVEL), beside the limiters and levelers.
+//! the XTM (Ward-Beck XTM console)'s LEVEL rack (DYNAMICS ▸ LEVEL), beside the limiters and levelers.
 //!
 //! The signal, per sample:
 //!

@@ -9,7 +9,7 @@
 A downward expander for the Ward-Beck XTM and the Ward-Beck Audio Tap: it softens room noise between words without a gate's open and shut. Under THRESHOLD every dB the input falls becomes RATIO dB at the output (1:2: 10 dB under leaves 20 dB under), never more than RANGE.
 
 The M467 Noise Gate family, E for expander. From the DSP Modules Audit of 2026-12-13 (2026|59), item 3.1
-([XTM.WBSps.ca#138](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/138)); it stands in the XTM's LEVEL bucket 3 (PROCESSING ▸ LEVEL), five beside five M466R.
+([XTM.WBSps.ca#138](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/138)); it stands in the XTM's LEVEL bucket 3 (DYNAMICS ▸ LEVEL), five beside five M466R.
 
 ## Front
 
