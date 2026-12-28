@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "devices": [
+    {
+      "device": "M467E",
+      "title": "Expander",
+      "plugin": "racks",
+      "source": [
+        "rust/src/lib.rs"
+      ],
+      "blocks": [
+        {
+          "id": "input",
+          "label": "INPUT",
+          "role": "input",
+          "does": "Planar audio of the flow, processed in place"
+        },
+        {
+          "id": "chain_on",
+          "label": "CHAIN ON",
+          "role": "switch",
+          "does": "Insert off in the chain: the whole insert is bypassed, pre and post stage included",
+          "parameters": [
+            "racks/m467e/on"
+          ]
+        },
+        {
+          "id": "pre_gain",
+          "label": "PRE GAIN",
+          "role": "gain",
+          "does": "Host pre stage (Ward-Beck-Plugin-Core): -20 to +40 dB",
+          "parameters": [
+            "racks/m467e/pre_gain_db"
+          ]
+        },
+        {
+          "id": "drive_in",
+          "label": "DRIVE IN",
+          "role": "dynamics",
+          "does": "Soft clip tanh(k x) / tanh(k), k = drive % / 10; none at 0 %",
+          "parameters": [
+            "racks/m467e/pre_drive"
+          ]
+        },
+        {
+          "id": "in_switch",
+          "label": "IN",
+          "role": "switch",
+          "does": "IN out: straight through",
+          "parameters": [
+            "racks/m467e/insert"
+          ]
+        },
+        {
+          "id": "detector",
+          "label": "PEAK ENVELOPE",
+          "role": "detector",
+          "does": "Peak held at once, falls one pole over RELEASE (10 to 2000 ms)",
+          "parameters": [
+            "racks/m467e/release_ms"
+          ]
+        },
+        {
+          "id": "link",
+          "label": "LINK",
+          "role": "switch",
+          "does": "In: one detector and gain from the loudest channel; out: one per channel",
+          "parameters": [
+            "racks/m467e/link"
+          ]
+        },
+        {
+          "id": "curve",
+          "label": "EXPANDER CURVE",
+          "role": "control",
+          "does": "Under THRESHOLD (-80 to 0 dBFS) gain = (RATIO 1.5 to 4 - 1) x (envelope - THRESHOLD), no lower than -RANGE (0 to 80 dB)",
+          "parameters": [
+            "racks/m467e/thld_db",
+            "racks/m467e/ratio",
+            "racks/m467e/range_db"
+          ]
+        },
+        {
+          "id": "attack",
+          "label": "ATTACK",
+          "role": "control",
+          "does": "Gain opens one pole in dB over ATTACK (0.1 to 50 ms); closes with the envelope",
+          "parameters": [
+            "racks/m467e/attack_ms"
+          ]
+        },
+        {
+          "id": "gain",
+          "label": "EXPANDER GAIN",
+          "role": "gain",
+          "does": "Multiplies the samples"
+        },
+        {
+          "id": "meter",
+          "label": "GAIN REDUCTION",
+          "role": "meter",
+          "does": "Deepest reduction, falls 40 dB/s; OPEN under 1 dB of reduction"
+        },
+        {
+          "id": "drive_out",
+          "label": "DRIVE OUT",
+          "role": "dynamics",
+          "does": "The same soft clip after the module",
+          "parameters": [
+            "racks/m467e/out_drive"
+          ]
+        },
+        {
+          "id": "trim_out",
+          "label": "OUTPUT TRIM",
+          "role": "gain",
+          "does": "Host post stage: -20 to +20 dB",
+          "parameters": [
+            "racks/m467e/out_db"
+          ]
+        },
+        {
+          "id": "output",
+          "label": "OUTPUT",
+          "role": "output",
+          "does": "The flow after the insert"
+        }
+      ],
+      "connections": [
+        [
+          "input",
+          "chain_on"
+        ],
+        [
+          "chain_on",
+          "pre_gain"
+        ],
+        [
+          "pre_gain",
+          "drive_in"
+        ],
+        [
+          "drive_in",
+          "in_switch"
+        ],
+        [
+          "in_switch",
+          "gain"
+        ],
+        [
+          "in_switch",
+          "link"
+        ],
+        [
+          "link",
+          "detector"
+        ],
+        [
+          "detector",
+          "curve",
+          "control"
+        ],
+        [
+          "curve",
+          "attack",
+          "control"
+        ],
+        [
+          "attack",
+          "gain",
+          "control"
+        ],
+        [
+          "attack",
+          "meter",
+          "control"
+        ],
+        [
+          "gain",
+          "drive_out"
+        ],
+        [
+          "drive_out",
+          "trim_out"
+        ],
+        [
+          "trim_out",
+          "output"
+        ],
+        [
+          "chain_on",
+          "output"
+        ]
+      ]
+    }
+  ]
+}

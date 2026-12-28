@@ -1,5 +1,47 @@
 # M467E Expander
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M467E Expander
+
+```mermaid
+flowchart LR
+    M467E__input(["INPUT"])
+    M467E__chain_on{{"CHAIN ON"}}
+    M467E__pre_gain[/"PRE GAIN"\]
+    M467E__drive_in["DRIVE IN"]
+    M467E__in_switch{{"IN"}}
+    M467E__detector>"PEAK ENVELOPE"]
+    M467E__link{{"LINK"}}
+    M467E__curve[["EXPANDER CURVE"]]
+    M467E__attack[["ATTACK"]]
+    M467E__gain[/"EXPANDER GAIN"\]
+    M467E__meter>"GAIN REDUCTION"]
+    M467E__drive_out["DRIVE OUT"]
+    M467E__trim_out[/"OUTPUT TRIM"\]
+    M467E__output(["OUTPUT"])
+    M467E__input --> M467E__chain_on
+    M467E__chain_on --> M467E__pre_gain
+    M467E__pre_gain --> M467E__drive_in
+    M467E__drive_in --> M467E__in_switch
+    M467E__in_switch --> M467E__gain
+    M467E__in_switch --> M467E__link
+    M467E__link --> M467E__detector
+    M467E__detector -.-> M467E__curve
+    M467E__curve -.-> M467E__attack
+    M467E__attack -.-> M467E__gain
+    M467E__attack -.-> M467E__meter
+    M467E__gain --> M467E__drive_out
+    M467E__drive_out --> M467E__trim_out
+    M467E__trim_out --> M467E__output
+    M467E__chain_on --> M467E__output
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

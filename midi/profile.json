@@ -30,7 +30,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -116,6 +117,191 @@
           "max": 0.0,
           "step": 0.5,
           "unit": "dBFS"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M467E/input",
+          "label": "INPUT",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M467E/chain_on",
+          "label": "CHAIN ON",
+          "role": "switch",
+          "parameters": [
+            "racks/m467e/on"
+          ]
+        },
+        {
+          "name": "M467E/pre_gain",
+          "label": "PRE GAIN",
+          "role": "gain",
+          "parameters": [
+            "racks/m467e/pre_gain_db"
+          ]
+        },
+        {
+          "name": "M467E/drive_in",
+          "label": "DRIVE IN",
+          "role": "dynamics",
+          "parameters": [
+            "racks/m467e/pre_drive"
+          ]
+        },
+        {
+          "name": "M467E/in_switch",
+          "label": "IN",
+          "role": "switch",
+          "parameters": [
+            "racks/m467e/insert"
+          ]
+        },
+        {
+          "name": "M467E/detector",
+          "label": "PEAK ENVELOPE",
+          "role": "detector",
+          "parameters": [
+            "racks/m467e/release_ms"
+          ]
+        },
+        {
+          "name": "M467E/link",
+          "label": "LINK",
+          "role": "switch",
+          "parameters": [
+            "racks/m467e/link"
+          ]
+        },
+        {
+          "name": "M467E/curve",
+          "label": "EXPANDER CURVE",
+          "role": "control",
+          "parameters": [
+            "racks/m467e/thld_db",
+            "racks/m467e/ratio",
+            "racks/m467e/range_db"
+          ]
+        },
+        {
+          "name": "M467E/attack",
+          "label": "ATTACK",
+          "role": "control",
+          "parameters": [
+            "racks/m467e/attack_ms"
+          ]
+        },
+        {
+          "name": "M467E/gain",
+          "label": "EXPANDER GAIN",
+          "role": "gain",
+          "parameters": []
+        },
+        {
+          "name": "M467E/meter",
+          "label": "GAIN REDUCTION",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "M467E/drive_out",
+          "label": "DRIVE OUT",
+          "role": "dynamics",
+          "parameters": [
+            "racks/m467e/out_drive"
+          ]
+        },
+        {
+          "name": "M467E/trim_out",
+          "label": "OUTPUT TRIM",
+          "role": "gain",
+          "parameters": [
+            "racks/m467e/out_db"
+          ]
+        },
+        {
+          "name": "M467E/output",
+          "label": "OUTPUT",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M467E/input",
+          "destination": "M467E/chain_on",
+          "control": false
+        },
+        {
+          "source": "M467E/chain_on",
+          "destination": "M467E/pre_gain",
+          "control": false
+        },
+        {
+          "source": "M467E/pre_gain",
+          "destination": "M467E/drive_in",
+          "control": false
+        },
+        {
+          "source": "M467E/drive_in",
+          "destination": "M467E/in_switch",
+          "control": false
+        },
+        {
+          "source": "M467E/in_switch",
+          "destination": "M467E/gain",
+          "control": false
+        },
+        {
+          "source": "M467E/in_switch",
+          "destination": "M467E/link",
+          "control": false
+        },
+        {
+          "source": "M467E/link",
+          "destination": "M467E/detector",
+          "control": false
+        },
+        {
+          "source": "M467E/detector",
+          "destination": "M467E/curve",
+          "control": true
+        },
+        {
+          "source": "M467E/curve",
+          "destination": "M467E/attack",
+          "control": true
+        },
+        {
+          "source": "M467E/attack",
+          "destination": "M467E/gain",
+          "control": true
+        },
+        {
+          "source": "M467E/attack",
+          "destination": "M467E/meter",
+          "control": true
+        },
+        {
+          "source": "M467E/gain",
+          "destination": "M467E/drive_out",
+          "control": false
+        },
+        {
+          "source": "M467E/drive_out",
+          "destination": "M467E/trim_out",
+          "control": false
+        },
+        {
+          "source": "M467E/trim_out",
+          "destination": "M467E/output",
+          "control": false
+        },
+        {
+          "source": "M467E/chain_on",
+          "destination": "M467E/output",
+          "control": false
         }
       ]
     }
