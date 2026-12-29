@@ -33,3 +33,5 @@ Blocks and connections: [BLOCKS.md](../BLOCKS.md).
 | `racks/m467e/ratio` | number |
 | `racks/m467e/release_ms` | number |
 | `racks/m467e/thld_db` | number |
+
+A further copy of a rack module is `racks/<module>-<number>/...`, with the same parameters.
