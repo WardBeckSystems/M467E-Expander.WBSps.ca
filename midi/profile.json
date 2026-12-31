@@ -30,12 +30,40 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State",
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks",
         "X-Blocks"
       ],
       "parameters": [
         {
+          "path": "inputs/racks/mNe-read-N/source",
+          "group": "input",
+          "kind": "text"
+        },
+        {
+          "path": "inputs/racks/mNe-read-N/state",
+          "group": "input",
+          "kind": "enum",
+          "options": [
+            "null",
+            "connected",
+            "silent",
+            "active"
+          ]
+        },
+        {
+          "path": "inputs/racks/mNe-read-N/level_db",
+          "group": "input",
+          "kind": "number",
+          "min": -120.0,
+          "max": 24.0,
+          "step": 1.0,
+          "unit": "dB"
+        },
+        {
           "path": "racks/m467e/attack_ms",
+          "group": "parameter",
           "kind": "number",
           "min": 0.1,
           "max": 50.0,
@@ -44,18 +72,22 @@
         },
         {
           "path": "racks/m467e/insert",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m467e/link",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m467e/on",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "racks/m467e/out_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 20.0,
@@ -64,6 +96,7 @@
         },
         {
           "path": "racks/m467e/out_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -72,6 +105,7 @@
         },
         {
           "path": "racks/m467e/pre_drive",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 100.0,
@@ -80,6 +114,7 @@
         },
         {
           "path": "racks/m467e/pre_gain_db",
+          "group": "parameter",
           "kind": "number",
           "min": -20.0,
           "max": 40.0,
@@ -88,6 +123,7 @@
         },
         {
           "path": "racks/m467e/range_db",
+          "group": "parameter",
           "kind": "number",
           "min": 0.0,
           "max": 80.0,
@@ -96,6 +132,7 @@
         },
         {
           "path": "racks/m467e/ratio",
+          "group": "parameter",
           "kind": "number",
           "min": 1.5,
           "max": 4.0,
@@ -104,6 +141,7 @@
         },
         {
           "path": "racks/m467e/release_ms",
+          "group": "parameter",
           "kind": "number",
           "min": 10.0,
           "max": 2000.0,
@@ -112,6 +150,7 @@
         },
         {
           "path": "racks/m467e/thld_db",
+          "group": "parameter",
           "kind": "number",
           "min": -80.0,
           "max": 0.0,
