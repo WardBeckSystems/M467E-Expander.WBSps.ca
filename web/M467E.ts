@@ -72,7 +72,7 @@ const thresholdAndRatio = (thresholdDecibels: number, ratio: number) => `${Math.
  */
 export function makeExpanderFace(id: string, labels: TapeStore, rackBreak = false): InsertFace {
   return {
-    id, label: 'EXPANDER', groups: [], panel: PANEL, rackBreak,
+    id, signalType: 'dynamics', label: 'EXPANDER', groups: [], panel: PANEL, rackBreak,
     // what it takes on the VU as the M466M reads its gain reduction: 0 VU = nothing, −20 = 20 decibels taken
     meters: (live) => (live ? { ...live.meters, vu: -(+(live.meters.gr_db ?? 0)) } : {}),
     html: (settings: Record<string, Setting>) => ({
