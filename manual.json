@@ -1,0 +1,149 @@
+{
+  "modules": [
+    {
+      "model": "M467E",
+      "name": "Expander",
+      "purpose": "The M467E makes the pauses quieter. It works more softly than a gate: the lower the sound falls, the more it takes away. Use it for room noise between words.",
+      "works": "The Audio Tap runs the M467E as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Expanded at the end; the source flow does not change. Sound above THRESHOLD does not change. Below THRESHOLD, the module takes sound away by RATIO, and never more than RANGE.",
+      "controls": [
+        {
+          "name": "RECEIVER",
+          "does": "Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Expanded, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel.",
+          "where": "In the drawer under the bottom screw"
+        },
+        {
+          "name": "Name strip",
+          "does": "The yellow strip names the module. Click it to write 8 letters.",
+          "match": [
+            ".ex-label"
+          ]
+        },
+        {
+          "name": "Setting screen",
+          "does": "Shows the threshold and the ratio.",
+          "match": [
+            ".ex-dm"
+          ]
+        },
+        {
+          "name": "THRESHOLD",
+          "does": "Sets the level below which the module works, from −80 to 0 dBFS. It starts at −45 dBFS.",
+          "match": [
+            "thld_db"
+          ]
+        },
+        {
+          "name": "RATIO",
+          "does": "Sets how strongly the sound falls below the threshold, from 1:1.5 to 1:4. It starts at 1:2.",
+          "match": [
+            "ratio"
+          ]
+        },
+        {
+          "name": "RANGE",
+          "does": "Sets the most that the module takes away, from 0 to 80 dB. It starts at 30 dB.",
+          "match": [
+            "range_db"
+          ]
+        },
+        {
+          "name": "ATT ms",
+          "does": "Sets how fast the sound comes back when somebody speaks, from 0.1 to 50 ms. It starts at 1 ms.",
+          "match": [
+            "attack_ms"
+          ]
+        },
+        {
+          "name": "RLS ms",
+          "does": "Sets how fast the module turns down in a pause, from 10 to 2000 ms. It starts at 150 ms.",
+          "match": [
+            "release_ms"
+          ]
+        },
+        {
+          "name": "VU meter",
+          "does": "Shows what the module takes away. At 0 VU it takes nothing, at −20 it takes 20 dB.",
+          "match": [
+            ".ir-vu",
+            ".ir-vusq",
+            ".ir-vu-lamp"
+          ]
+        },
+        {
+          "name": "OPEN",
+          "does": "The green lamp lights while the module takes less than 1 dB.",
+          "match": [
+            "[data-ir-lamp=\"open\"]"
+          ]
+        },
+        {
+          "name": "LINK",
+          "does": "Moves all channels together. It starts in. Push it out and each channel works alone.",
+          "match": [
+            "link"
+          ]
+        },
+        {
+          "name": "IN lamp",
+          "does": "The red lamp lights while the module is in.",
+          "match": [
+            "[data-ir-lamp=\"lamp\"]"
+          ]
+        },
+        {
+          "name": "EXP",
+          "does": "The red key puts the module in or out. It starts in. When it is out, the sound goes straight through.",
+          "match": [
+            "insert"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "make the pauses of a voice quieter",
+          "steps": [
+            "Push the bottom screw, pick the source at RECEIVER, then push the screw again.",
+            "Push EXP until the IN lamp lights.",
+            "Let the talker be silent.",
+            "Turn THRESHOLD up until the OPEN lamp goes out.",
+            "Let the talker speak, and look that OPEN lights.",
+            "Turn RANGE until the pauses are quiet enough."
+          ],
+          "result": "OPEN lights with the voice, and the needle drops in the pauses."
+        },
+        {
+          "title": "let each microphone of a group work alone",
+          "steps": [
+            "Pick the flow with the microphones at RECEIVER.",
+            "Push LINK out.",
+            "Set THRESHOLD just above the room noise.",
+            "Let one person speak, and listen to the other channels."
+          ],
+          "result": "Only the channel of the person who speaks comes up."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "Quiet words disappear.",
+          "cause": "THRESHOLD is above the level of quiet speech.",
+          "remedy": "Turn THRESHOLD down, or turn RATIO down."
+        },
+        {
+          "sign": "OPEN stays lit in the pauses.",
+          "cause": "The noise is above THRESHOLD.",
+          "remedy": "Turn THRESHOLD up in small steps."
+        },
+        {
+          "sign": "The noise goes up and down with the words.",
+          "cause": "RLS ms is too short.",
+          "remedy": "Turn RLS ms up."
+        },
+        {
+          "sign": "The face is dark and nothing moves.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    }
+  ]
+}

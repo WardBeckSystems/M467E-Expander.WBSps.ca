@@ -53,6 +53,69 @@ A downward expander for the Ward-Beck XTM and the Ward-Beck Audio Tap: it soften
 The M467 Noise Gate family, E for expander. From the DSP Modules Audit of 2026-12-13 (2026|59), item 3.1
 ([XTM.WBSps.ca#138](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/138)); it stands in the XTM's LEVEL bucket 3 (DYNAMICS ▸ LEVEL), five beside five M466R.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M467E Expander
+
+#### What it is for
+
+The M467E makes the pauses quieter. It works more softly than a gate: the lower the sound falls, the more it takes away. Use it for room noise between words.
+
+#### How it works
+
+The Audio Tap runs the M467E as an insert on one flow of 1 to 64 channels. The result goes into a new flow, named after the source with .Expanded at the end; the source flow does not change. Sound above THRESHOLD does not change. Below THRESHOLD, the module takes sound away by RATIO, and never more than RANGE.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **RECEIVER** | In the drawer under the bottom screw. Selects the flow that the module takes. The drawer also shows the name of the output flow, which ends in .Expanded, and the level bars. The IN bars are above and the OUT bars are below, one bar for each channel. |
+| 2 | **Name strip** | The yellow strip names the module. Click it to write 8 letters. |
+| 3 | **Setting screen** | Shows the threshold and the ratio. |
+| 4 | **THRESHOLD** | Sets the level below which the module works, from −80 to 0 dBFS. It starts at −45 dBFS. |
+| 5 | **RATIO** | Sets how strongly the sound falls below the threshold, from 1:1.5 to 1:4. It starts at 1:2. |
+| 6 | **RANGE** | Sets the most that the module takes away, from 0 to 80 dB. It starts at 30 dB. |
+| 7 | **ATT ms** | Sets how fast the sound comes back when somebody speaks, from 0.1 to 50 ms. It starts at 1 ms. |
+| 8 | **RLS ms** | Sets how fast the module turns down in a pause, from 10 to 2000 ms. It starts at 150 ms. |
+| 9 | **VU meter** | Shows what the module takes away. At 0 VU it takes nothing, at −20 it takes 20 dB. |
+| 10 | **OPEN** | The green lamp lights while the module takes less than 1 dB. |
+| 11 | **LINK** | Moves all channels together. It starts in. Push it out and each channel works alone. |
+| 12 | **IN lamp** | The red lamp lights while the module is in. |
+| 13 | **EXP** | The red key puts the module in or out. It starts in. When it is out, the sound goes straight through. |
+
+#### How to make the pauses of a voice quieter
+
+1. Push the bottom screw, pick the source at RECEIVER, then push the screw again.
+2. Push EXP until the IN lamp lights.
+3. Let the talker be silent.
+4. Turn THRESHOLD up until the OPEN lamp goes out.
+5. Let the talker speak, and look that OPEN lights.
+6. Turn RANGE until the pauses are quiet enough.
+
+**Result:** OPEN lights with the voice, and the needle drops in the pauses.
+
+#### How to let each microphone of a group work alone
+
+1. Pick the flow with the microphones at RECEIVER.
+2. Push LINK out.
+3. Set THRESHOLD just above the room noise.
+4. Let one person speak, and listen to the other channels.
+
+**Result:** Only the channel of the person who speaks comes up.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| Quiet words disappear. | THRESHOLD is above the level of quiet speech. | Turn THRESHOLD down, or turn RATIO down. |
+| OPEN stays lit in the pauses. | The noise is above THRESHOLD. | Turn THRESHOLD up in small steps. |
+| The noise goes up and down with the words. | RLS ms is too short. | Turn RLS ms up. |
+| The face is dark and nothing moves. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
